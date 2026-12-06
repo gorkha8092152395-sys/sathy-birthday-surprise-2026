@@ -58,6 +58,20 @@
     .mini-cake{text-align:center;font-size:clamp(8rem,28vw,14rem);line-height:1;filter:drop-shadow(0 18px 28px rgba(255,79,145,.35));animation:cakeEnter 1s cubic-bezier(.2,.8,.2,1),cakePulse 2s 1s ease-in-out infinite}
     @keyframes cakeEnter{from{transform:scale(.2) rotate(-12deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
     @keyframes cakePulse{50%{transform:scale(1.04)}}
+    .cake3d{position:relative;width:min(330px,74vw);height:235px;margin:auto;perspective:900px;transform-style:preserve-3d;animation:cakeEnter .8s ease-out,cakeRotate 7s ease-in-out 1s infinite alternate}
+    .cake3d .plate{position:absolute;left:50%;bottom:12px;width:280px;height:42px;transform:translateX(-50%) rotateX(62deg);border-radius:50%;background:linear-gradient(135deg,#fff1e9,#dba58f);box-shadow:0 18px 30px rgba(20,0,30,.45)}
+    .cake3d .tier{position:absolute;left:50%;border-radius:22px 22px 30px 30px;transform:translateX(-50%);background:linear-gradient(90deg,#ff99c1,#ffe0eb 30%,#ff79ad 72%,#d63c96);box-shadow:inset 0 -12px 18px rgba(140,30,100,.18),0 15px 28px rgba(255,79,145,.22)}
+    .cake3d .tier:before{content:"";position:absolute;left:0;right:0;top:-12px;height:26px;border-radius:50%;background:#fff5f8;box-shadow:0 7px 12px rgba(150,40,110,.12)}
+    .cake3d .bottom{bottom:32px;width:250px;height:72px}
+    .cake3d .middle{bottom:102px;width:190px;height:62px}
+    .cake3d .top{bottom:162px;width:130px;height:52px}
+    .cake3d .candle{position:absolute;bottom:212px;width:10px;height:42px;border-radius:5px;background:repeating-linear-gradient(135deg,#fff 0 7px,#ff72ac 7px 14px);box-shadow:0 5px 10px rgba(20,0,30,.2)}
+    .cake3d .candle:before{content:"";position:absolute;left:-5px;top:-18px;width:20px;height:24px;border-radius:60% 60% 55% 55%;background:linear-gradient(#fff7a8,#ff9c32);filter:drop-shadow(0 0 9px #ff9c32);animation:flame .32s ease-in-out infinite alternate}
+    .cake3d .c1{left:calc(50% - 48px)}.cake3d .c2{left:calc(50% - 5px)}.cake3d .c3{left:calc(50% + 38px)}
+    @keyframes cakeRotate{from{transform:rotateY(-10deg) rotateX(2deg)}to{transform:rotateY(10deg) rotateX(-2deg)}}
+    @keyframes flame{to{transform:scale(.82,1.12) rotate(5deg)}}
+    .float-heart{position:fixed;z-index:2;bottom:-40px;font-size:24px;color:#ff75aa;pointer-events:none;text-shadow:0 0 14px rgba(255,79,145,.7);animation:float3d 8s linear forwards}
+    @keyframes float3d{0%{transform:translate3d(0,0,0) rotateY(0) scale(.7);opacity:0}12%{opacity:.9}100%{transform:translate3d(var(--drift),-110vh,180px) rotateY(540deg) scale(1.4);opacity:0}}
     @media(max-width:600px){.stage{gap:11px}.carousel{height:48vh}.slide{width:58vw;height:43vh}.letter-card{padding:24px}.heart-btn{width:150px;height:150px;font-size:150px}}
   </style>
 </head>
@@ -113,7 +127,9 @@
       from:"Someone who adores you",
       photos:[
         "photos/sathy-1.jpeg",
-        "photos/sathy-2.jpeg"
+        "photos/sathy-2.jpeg",
+        "photos/sathy-3.jpeg",
+        "photos/sathy-4.jpeg"
       ],
       letter:`My dearest {name},
 
@@ -173,13 +189,26 @@ Forever yours,
     stsize();addEventListener("resize",stsize);
     function starsLoop(){sc.clearRect(0,0,innerWidth,innerHeight);stars.forEach(s=>{s.a+=.01;sc.globalAlpha=.25+.5*Math.abs(Math.sin(s.a));sc.fillStyle="#fff";sc.beginPath();sc.arc(s.x,s.y,s.r,0,7);sc.fill()});requestAnimationFrame(starsLoop)}starsLoop();
 
+    setInterval(()=>{
+      if(document.hidden)return;
+      const h=document.createElement("span");
+      h.className="float-heart";h.textContent=["♥","♡","❤"][Math.floor(Math.random()*3)];
+      h.style.left=(Math.random()*innerWidth)+"px";
+      h.style.setProperty("--drift",((Math.random()-.5)*220)+"px");
+      h.style.animationDuration=(6+Math.random()*4)+"s";
+      document.body.appendChild(h);setTimeout(()=>h.remove(),10000);
+    },900);
+
     let stage="gift";
     function show(id){
       $$(".stage").forEach(e=>e.classList.remove("active"));$("#"+id).classList.add("active");stage=id;
       burst(innerWidth/2,innerHeight*.5,22);
       if(id!=="gallery" && buildGallery.timer)clearInterval(buildGallery.timer);
       if(id==="cakeStage"){
-        $("#cake").innerHTML='<div class="mini-cake" aria-label="Birthday cake">🎂</div>';
+        $("#cake").innerHTML=`<div class="cake3d" aria-label="3D birthday cake">
+          <div class="plate"></div><div class="tier bottom"></div><div class="tier middle"></div><div class="tier top"></div>
+          <div class="candle c1"></div><div class="candle c2"></div><div class="candle c3"></div>
+        </div>`;
       }
       if(id==="gallery")buildGallery();
       if(id==="letter")typeLetter();
@@ -205,8 +234,14 @@ Forever yours,
       clearInterval(buildGallery.timer);
       buildGallery.timer=setInterval(()=>goSlide(current+1),2600);
     }
-    function goSlide(i){current=(i+CONFIG.photos.length)%CONFIG.photos.length;$$(".slide").forEach((el,n)=>{const d=(n-current+CONFIG.photos.length)%CONFIG.photos.length;const offset=d>CONFIG.photos.length/2?d-CONFIG.photos.length:d;el.style.transform=`translate(-50%,-50%) translateX(${offset*64}%) scale(${offset===0?1:.78}) rotateY(${-offset*18}deg)`;el.style.zIndex=10-Math.abs(offset);el.style.opacity=Math.abs(offset)>1?0:.9});$("#caption").textContent=["Your beautiful smile","Moments I treasure","Pure magic","My favourite person"][current]}
+    function goSlide(i){current=(i+CONFIG.photos.length)%CONFIG.photos.length;$$(".slide").forEach((el,n)=>{const d=(n-current+CONFIG.photos.length)%CONFIG.photos.length;const offset=d>CONFIG.photos.length/2?d-CONFIG.photos.length:d;el.style.transform=`translate(-50%,-50%) translateX(${offset*64}%) scale(${offset===0?1:.78}) rotateY(${-offset*18}deg)`;el.style.zIndex=10-Math.abs(offset);el.style.opacity=Math.abs(offset)>1?0:.9});$("#caption").textContent=["Your beautiful smile","Moments I treasure","Pink saree magic","Garden sparkle"][current]}
     let touch=0;$("#carousel").addEventListener("pointerdown",e=>touch=e.clientX);$("#carousel").addEventListener("pointerup",e=>{if(Math.abs(e.clientX-touch)>35)goSlide(current+(e.clientX<touch?1:-1))});
+    $("#carousel").addEventListener("pointermove",e=>{
+      const active=$$(".slide")[current];if(!active)return;
+      const r=$("#carousel").getBoundingClientRect();
+      const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+      active.style.marginTop=(y*8)+"px";active.style.marginLeft=(x*8)+"px";
+    });
 
     $("#letterBtn").addEventListener("click",()=>show("letter"));
     let typingTimer;
